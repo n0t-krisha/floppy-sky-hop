@@ -398,57 +398,6 @@ shieldVisual.add(shieldArc);
 shieldVisual.visible = false;
 scene.add(shieldVisual);
 
-const SHOP_SKINS = [
-  { id: 'bunny', name: 'Cloud Bunny', emoji: '🐰', price: 0, fur: '#dcbf99', light: '#eddbbf', dark: '#bd9b78', accent: '#ecabbc', earScale: 1 },
-  { id: 'panda', name: 'Panda', emoji: '🐼', price: 15, fur: '#f5f3ed', light: '#fffefa', dark: '#292b34', accent: '#e8a9b5', earScale: 1, features: ['pandaMask'] },
-  { id: 'hare', name: 'Hare', emoji: '🐇', price: 22, fur: '#c4a27b', light: '#ead8bc', dark: '#866b4d', accent: '#d99bab', earScale: 1.55 },
-  { id: 'swan', name: 'Swan', emoji: '🦢', price: 32, fur: '#f7f8f5', light: '#ffffff', dark: '#e6e9ed', accent: '#efb1bc', earScale: 0, features: ['swanNeck', 'swanBeak'] },
-  { id: 'quokka', name: 'Quokka', emoji: '🐿️', price: 38, fur: '#b98763', light: '#f0d7b6', dark: '#80563d', accent: '#d895a4', earScale: .75, features: ['quokkaCheeks'] },
-  { id: 'shy-hamster', name: 'Shy Hamster', emoji: '🐹🎀', secret: true, price: 0, fur: '#898681', light: '#d8d5d0', dark: '#39383a', accent: '#e996b2', earScale: .62, features: ['hamsterTears', 'hamsterGlints', 'hamsterBow'], eyeScale: 1.65 },
-];
-function loadOwnedSkins() {
-  try {
-    const saved = JSON.parse(localStorage.getItem('sky-jumper-owned-skins') || '[]');
-    return new Set(['bunny', ...saved.filter(id => SHOP_SKINS.some(skin => skin.id === id))]);
-  } catch {
-    return new Set(['bunny']);
-  }
-}
-const ownedSkinIds = loadOwnedSkins();
-let equippedSkinId = 'bunny';
-try {
-  const savedSkin = localStorage.getItem('sky-jumper-equipped-skin');
-  if (ownedSkinIds.has(savedSkin)) equippedSkinId = savedSkin;
-} catch {}
-
-function saveSkinState() {
-  try {
-    localStorage.setItem('sky-jumper-owned-skins', JSON.stringify([...ownedSkinIds]));
-    localStorage.setItem('sky-jumper-equipped-skin', equippedSkinId);
-  } catch {}
-}
-
-function applySkin(skinId) {
-  const skin = SHOP_SKINS.find(item => item.id === skinId) || SHOP_SKINS[0];
-  const materials = bunny.userData.skinMaterials;
-  materials.fur.color.set(skin.fur);
-  materials.light.color.set(skin.light);
-  materials.dark.color.set(skin.dark);
-  materials.accent.color.set(skin.accent);
-  materials.patch.color.set(skin.dark);
-  for (const ear of [...bunny.userData.ears, ...bunny.userData.innerEars]) {
-    ear.visible = skin.earScale > 0;
-    ear.scale.y = skin.earScale;
-  }
-  for (const cheek of bunny.userData.cheeks) cheek.visible = skin.id === 'bunny' || skin.id === 'shy-hamster';
-  for (const eye of bunny.userData.eyes) eye.scale.set(.045 * (skin.eyeScale || 1), .055 * (skin.eyeScale || 1), .025);
-  for (const [feature, object] of Object.entries(bunny.userData.skinAccessories)) {
-    object.visible = Boolean(skin.features?.includes(feature));
-  }
-  equippedSkinId = skin.id;
-  bunny.userData.skinId = skin.id;
-  saveSkinState();
-}
 
 function makeStar() {
   const group = new THREE.Group();
@@ -522,14 +471,17 @@ for (const definition of itemDefinitions) {
         root.add(bubble);
         sphere(root, mats.cloud, .13, .14, -.22, .055, .08, .035, 0);
       } else if (definition.id === 'rocket') {
-        const carrot = new THREE.Mesh(new THREE.ConeGeometry(.18, .62, 6), mats.yarnPink);
-        carrot.rotation.z = Math.PI - .35;
-        carrot.position.y = -.02;
-        root.add(carrot);
-        for (let leaf = -1; leaf <= 1; leaf += 1) {
-          box(root, mats.green, .08 + leaf * .07, .32, 0, .07, .22, .055).rotation.z = -.25 + leaf * .28;
-        }
-        sphere(root, mats.honeyLight, -.19, -.27, 0, .08, .1, .07, 0);
+        const rocketMaterial = new THREE.MeshStandardMaterial({ color: '#f59a45', roughness: .75, flatShading: true });
+        const rocket = new THREE.Mesh(new THREE.CylinderGeometry(.12, .19, .58, 7), rocketMaterial);
+        rocket.position.y = -.03;
+        root.add(rocket);
+        const nose = new THREE.Mesh(new THREE.ConeGeometry(.12, .22, 7), rocketMaterial);
+        nose.position.y = .37;
+        root.add(nose);
+        sphere(root, mats.yarnBlue, 0, .12, -.145, .075, .075, .025, 0);
+        box(root, mats.green, -.18, -.22, 0, .16, .22, .055).rotation.z = -.28;
+        box(root, mats.green, .18, -.22, 0, .16, .22, .055).rotation.z = .28;
+        sphere(root, mats.honeyLight, 0, -.38, 0, .09, .11, .07, 0);
       } else {
         const charm = new THREE.Mesh(new THREE.TorusGeometry(.21, .055, 3, 8, Math.PI), mats.yarnBlue);
         charm.position.z = -.05;
@@ -819,14 +771,6 @@ for (let ray = 0; ray < 10; ray += 1) {
 }
 
 const collection = new Set();
-function loadStarBalance() {
-  try {
-    return Math.max(0, Number(localStorage.getItem('sky-jumper-star-balance')) || 0);
-  } catch {
-    return 0;
-  }
-}
-let starBalance = loadStarBalance();
 let pickedThisRun = new Set();
 let gameState = 'title';
 let grounded = true;
@@ -840,7 +784,6 @@ let bestLevel = 0;
 let bubbleCharges = 0;
 let rocketBoostTimer = 0;
 let guideReturnState = 'title';
-let shopReturnState = 'title';
 let bowCollectedThisRun = false;
 let newlyDiscovered = false;
 let audioContext;
@@ -880,12 +823,6 @@ const ui = {
   resultIcon: document.querySelector('#result-icon'),
   resultKicker: document.querySelector('#result-kicker'),
   retryLabel: document.querySelector('#retry-label'),
-  starCount: document.querySelector('#star-count'),
-  shopOpen: document.querySelector('#shop-open'),
-  shopScreen: document.querySelector('#shop-screen'),
-  shopClose: document.querySelector('#shop-close'),
-  shopBalance: document.querySelector('#shop-balance'),
-  shopGrid: document.querySelector('#shop-grid'),
   pageCount: document.querySelector('#page-count'),
   bestLevel: document.querySelector('#best-level'),
   statusLabel: document.querySelector('#status-label'),
@@ -895,15 +832,6 @@ const ui = {
   collectionGrid: document.querySelector('#collection-grid'),
 };
 ui.bestLevel.textContent = bestLevel ? String(bestLevel).padStart(2, '0') : '--';
-ui.starCount.textContent = String(starBalance);
-applySkin(equippedSkinId);
-renderShop();
-
-function saveStarBalance() {
-  try {
-    localStorage.setItem('sky-jumper-star-balance', String(starBalance));
-  } catch {}
-}
 
 function ensureAudio() {
   const AudioContextClass = window.AudioContext || window.webkitAudioContext;
@@ -1073,34 +1001,6 @@ function addCollection(id) {
   return isNew;
 }
 
-function renderShop() {
-  ui.shopGrid.replaceChildren();
-  ui.shopBalance.textContent = String(starBalance);
-  for (const skin of SHOP_SKINS) {
-    const owned = ownedSkinIds.has(skin.id);
-    if (skin.secret && !owned) continue;
-    const equipped = equippedSkinId === skin.id;
-    const card = document.createElement('article');
-    card.className = 'shop-skin-card';
-    const action = equipped ? 'Wearing' : owned ? 'Wear' : `Buy · ${skin.price} ✦`;
-    card.innerHTML = `<div class="shop-skin-preview" aria-hidden="true">${skin.emoji}</div><h3>${skin.name}</h3><p>${skin.secret ? 'A very shy new friend.' : skin.id === 'bunny' ? 'Your original cloud-hopping look.' : 'A fresh look for the next adventure.'}</p><button class="primary-button" type="button" data-skin-id="${skin.id}" ${equipped || (!owned && starBalance < skin.price) ? 'disabled' : ''}>${action}</button>`;
-    ui.shopGrid.append(card);
-  }
-  ui.starCount.textContent = String(starBalance);
-}
-
-function chooseShopSkin(skinId) {
-  const skin = SHOP_SKINS.find(item => item.id === skinId);
-  if (!skin || (skin.secret && !ownedSkinIds.has(skinId))) return;
-  if (!ownedSkinIds.has(skinId)) {
-    if (starBalance < skin.price) return;
-    starBalance -= skin.price;
-    ownedSkinIds.add(skinId);
-    saveStarBalance();
-  }
-  applySkin(skinId);
-  renderShop();
-}
 
 function showToast(message) {
   ui.toast.textContent = message;
@@ -1150,13 +1050,6 @@ function showResult(win) {
     addCollection('carrot');
     emitSparkles(carrotPiles[stageIndexFor(currentLevel)].position.clone().add(new THREE.Vector3(0, 1.5, 0)), 52);
   } else {
-    if (bowCollectedThisRun && !ownedSkinIds.has('shy-hamster')) {
-      ownedSkinIds.add('shy-hamster');
-      saveSkinState();
-      renderShop();
-      playSecretUnlockJingle();
-      showToast('A shy new friend joined the shop! 🐹🎀');
-    }
     ui.resultKicker.textContent = 'a little skyward detour';
     ui.resultTitle.textContent = 'oops!';
     ui.resultCopy.textContent = 'Bunny fell into the sky';
@@ -1196,7 +1089,6 @@ function restartLevel(level, resetAllHazards = false) {
   pickedThisRun = new Set();
   runTime = 0;
   keys.clear();
-  ui.starCount.textContent = String(starBalance);
   ui.statusLabel.textContent = `level ${currentLevel} · a fresh hop ✧`;
   for (const pickup of pickups.filter(item => item.level === stageNumber)) {
     pickup.active = true;
@@ -1277,7 +1169,6 @@ function resetGame() {
   pickedThisRun = new Set();
   runTime = 0;
   keys.clear();
-  ui.starCount.textContent = String(starBalance);
   ui.statusLabel.textContent = '';
   ui.resultCard.classList.remove('won');
   for (const pickup of pickups) {
@@ -1506,10 +1397,6 @@ function updatePhysics(delta) {
         rocketBoostTimer = 10;
       } else if (pickup.id === 'bow') {
         bowCollectedThisRun = true;
-      } else if (pickup.id === 'star') {
-        starBalance += 1;
-        ui.starCount.textContent = String(starBalance);
-        saveStarBalance();
       }
       emitSparkles(pickup.root.position, 12);
       showToast(isNew ? `${pickup.name} added to your scrapbook! ✧` : `${pickup.name} collected! ✧`);
@@ -1739,32 +1626,6 @@ function closeJournal() {
   ui.journalScreen.classList.add('hidden');
 }
 
-function openShop() {
-  shopReturnState = gameState;
-  if (gameState === 'playing') {
-    gameState = 'paused';
-    keys.clear();
-    ui.pauseScreen.classList.remove('hidden');
-    document.querySelector('#game').classList.add('paused');
-    setMusicPaused(true);
-    updatePauseButton();
-  }
-  renderShop();
-  ui.shopScreen.classList.remove('hidden');
-}
-
-function closeShop() {
-  ui.shopScreen.classList.add('hidden');
-  if (shopReturnState === 'playing') {
-    gameState = 'playing';
-    keys.clear();
-    ui.pauseScreen.classList.add('hidden');
-    document.querySelector('#game').classList.remove('paused');
-    setMusicPaused(false);
-    updatePauseButton();
-    startAnimationLoop();
-  }
-}
 
 function openHowTo() {
   guideReturnState = gameState;
@@ -1821,15 +1682,6 @@ document.querySelector('#howto-close').addEventListener('click', closeHowTo);
 ui.howToScreen.addEventListener('click', event => {
   if (event.target === ui.howToScreen) closeHowTo();
 });
-ui.shopOpen.addEventListener('click', openShop);
-ui.shopClose.addEventListener('click', closeShop);
-ui.shopScreen.addEventListener('click', event => {
-  if (event.target === ui.shopScreen) closeShop();
-});
-ui.shopGrid.addEventListener('click', event => {
-  const button = event.target.closest('[data-skin-id]');
-  if (button) chooseShopSkin(button.dataset.skinId);
-});
 document.querySelector('.brand').addEventListener('click', event => {
   event.preventDefault();
   if (gameState !== 'playing') {
@@ -1842,7 +1694,6 @@ addEventListener('keydown', event => {
   if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(event.code)) event.preventDefault();
   if (event.code === 'Escape') {
     if (!ui.journalScreen.classList.contains('hidden')) closeJournal();
-    else if (!ui.shopScreen.classList.contains('hidden')) closeShop();
     else if (!ui.howToScreen.classList.contains('hidden')) closeHowTo();
     else if (gameState === 'playing' || gameState === 'paused') togglePause();
     return;
