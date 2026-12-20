@@ -926,8 +926,6 @@ const ui = {
 };
 ui.bestLevel.textContent = bestLevel ? String(bestLevel).padStart(2, '0') : '--';
 ui.starCount.textContent = String(starBalance);
-applyAccessory(equippedAccessoryId);
-renderShop();
 
 function ensureAudio() {
   const AudioContextClass = window.AudioContext || window.webkitAudioContext;
@@ -1185,6 +1183,9 @@ function chooseAccessory(accessoryId) {
   applyAccessory(accessoryId);
   renderShop();
 }
+
+applyAccessory(equippedAccessoryId);
+renderShop();
 
 
 function showToast(message) {
