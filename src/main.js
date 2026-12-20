@@ -358,6 +358,83 @@ function makeBunny() {
   hamsterTears.visible = false;
   hamsterGlints.visible = false;
   hamsterBow.visible = false;
+
+  const shopBow = new THREE.Group();
+  const bowLeft = new THREE.Mesh(new THREE.TorusGeometry(.12, .04, 5, 10), mats.pink);
+  bowLeft.scale.set(1, .72, .55);
+  bowLeft.rotation.z = -.42;
+  bowLeft.position.set(-.12, .67, -.49);
+  const bowRight = bowLeft.clone();
+  bowRight.rotation.z = .42;
+  bowRight.position.x = .12;
+  sphere(shopBow, mats.honeyLight, 0, .67, -.55, .07, .07, .05, 0);
+  shopBow.add(bowLeft, bowRight);
+
+  const sunglasses = new THREE.Group();
+  for (const eyeX of [-.12, .12]) {
+    const frame = new THREE.Mesh(new THREE.TorusGeometry(.077, .012, 5, 12), mats.ink);
+    frame.position.set(eyeX, .39, -.51);
+    sunglasses.add(frame);
+  }
+  box(sunglasses, mats.ink, 0, .39, -.51, .1, .018, .018);
+  box(sunglasses, mats.ink, -.19, .43, -.51, .09, .018, .018).rotation.z = -.25;
+  box(sunglasses, mats.ink, .19, .43, -.51, .09, .018, .018).rotation.z = .25;
+
+  const thugLife = new THREE.Group();
+  for (const eyeX of [-.115, .115]) {
+    box(thugLife, mats.ink, eyeX, .39, -.51, .155, .095, .018);
+    box(thugLife, mats.cloud, eyeX - .045, .42, -.525, .018, .018, .008);
+    box(thugLife, mats.cloud, eyeX + .04, .36, -.525, .018, .018, .008);
+  }
+  box(thugLife, mats.ink, 0, .39, -.525, .1, .028, .012);
+  box(thugLife, mats.ink, -.19, .44, -.51, .09, .018, .018).rotation.z = -.15;
+  box(thugLife, mats.ink, .19, .44, -.51, .09, .018, .018).rotation.z = .15;
+
+  const flower = new THREE.Group();
+  for (let petal = 0; petal < 6; petal += 1) {
+    const angle = petal * Math.PI / 3;
+    sphere(flower, mats.pink, Math.cos(angle) * .11 + .22, .67 + Math.sin(angle) * .11, -.49, .09, .09, .035, 0);
+  }
+  sphere(flower, mats.honeyLight, .22, .67, -.535, .07, .07, .04, 0);
+
+  const angelWings = new THREE.Group();
+  for (const side of [-1, 1]) {
+    for (let feather = 0; feather < 4; feather += 1) {
+      const wing = sphere(angelWings, mats.cloud, side * (.48 + feather * .055), .18 - feather * .13, 0, .17 - feather * .018, .24 - feather * .025, .055, 1);
+      wing.rotation.z = side * -.22;
+    }
+  }
+
+  const devilWings = new THREE.Group();
+  for (const side of [-1, 1]) {
+    const wing = new THREE.Mesh(new THREE.ConeGeometry(.25, .62, 5), mats.pink);
+    wing.position.set(side * .48, .12, -.02);
+    wing.rotation.z = side * -.48;
+    devilWings.add(wing);
+  }
+
+  const devilHorns = new THREE.Group();
+  for (const side of [-1, 1]) {
+    const horn = new THREE.Mesh(new THREE.ConeGeometry(.09, .32, 6), mats.ink);
+    horn.position.set(side * .28, .83, -.1);
+    horn.rotation.z = side * -.38;
+    devilHorns.add(horn);
+  }
+
+  const reversedCap = new THREE.Group();
+  sphere(reversedCap, mats.yarnBlue, 0, .76, -.03, .38, .22, .34, 1);
+  box(reversedCap, mats.yarnBlue, 0, .74, .42, .48, .08, .18);
+
+  const colorNose = new THREE.Mesh(
+    new THREE.SphereGeometry(.055, 10, 8),
+    new THREE.MeshStandardMaterial({ color: '#ecabbc', roughness: .55, flatShading: true }),
+  );
+  colorNose.position.set(0, .27, -.495);
+  colorNose.scale.set(1, .82, .45);
+  accessories.add(shopBow, sunglasses, thugLife, flower, angelWings, devilWings, devilHorns, reversedCap, colorNose);
+  for (const accessory of [shopBow, sunglasses, thugLife, flower, angelWings, devilWings, devilHorns, reversedCap, colorNose]) {
+    accessory.visible = false;
+  }
   bunny.userData.body = body;
   bunny.userData.ears = [leftEar, rightEar];
   bunny.userData.innerEars = [leftInnerEar, rightInnerEar];
@@ -366,6 +443,7 @@ function makeBunny() {
   bunny.userData.eyes = eyes;
   bunny.userData.skinMaterials = skinMaterials;
   bunny.userData.skinAccessories = { pandaMask, swanNeck, swanBeak, quokkaCheeks, hamsterTears, hamsterGlints, hamsterBow };
+  bunny.userData.wearAccessories = { shopBow, sunglasses, thugLife, flower, angelWings, devilWings, devilHorns, reversedCap, colorNose };
   scene.add(bunny);
   return bunny;
 }
@@ -771,6 +849,14 @@ for (let ray = 0; ray < 10; ray += 1) {
 }
 
 const collection = new Set();
+function loadStarBalance() {
+  try {
+    return Math.max(0, Number(localStorage.getItem('sky-jumper-star-balance')) || 0);
+  } catch {
+    return 0;
+  }
+}
+let starBalance = loadStarBalance();
 let pickedThisRun = new Set();
 let gameState = 'title';
 let grounded = true;
@@ -784,6 +870,7 @@ let bestLevel = 0;
 let bubbleCharges = 0;
 let rocketBoostTimer = 0;
 let guideReturnState = 'title';
+let shopReturnState = 'title';
 let bowCollectedThisRun = false;
 let newlyDiscovered = false;
 let audioContext;
@@ -823,6 +910,12 @@ const ui = {
   resultIcon: document.querySelector('#result-icon'),
   resultKicker: document.querySelector('#result-kicker'),
   retryLabel: document.querySelector('#retry-label'),
+  starCount: document.querySelector('#star-count'),
+  shopOpen: document.querySelector('#shop-open'),
+  shopScreen: document.querySelector('#shop-screen'),
+  shopClose: document.querySelector('#shop-close'),
+  shopBalance: document.querySelector('#shop-balance'),
+  shopGrid: document.querySelector('#shop-grid'),
   pageCount: document.querySelector('#page-count'),
   bestLevel: document.querySelector('#best-level'),
   statusLabel: document.querySelector('#status-label'),
@@ -832,6 +925,9 @@ const ui = {
   collectionGrid: document.querySelector('#collection-grid'),
 };
 ui.bestLevel.textContent = bestLevel ? String(bestLevel).padStart(2, '0') : '--';
+ui.starCount.textContent = String(starBalance);
+applyAccessory(equippedAccessoryId);
+renderShop();
 
 function ensureAudio() {
   const AudioContextClass = window.AudioContext || window.webkitAudioContext;
@@ -976,6 +1072,66 @@ const journalItems = [
   { id: 'carrot', name: 'Carrot Pile', icon: '🥕', description: 'The loveliest skyward reward.' },
 ];
 
+const SHOP_ACCESSORIES = [
+  { id: 'none', name: 'No Accessory', emoji: '✦', price: 0, description: 'Wear Bunny as Bunny.' },
+  { id: 'bow', name: 'Ribbon Bow', emoji: '🎀', price: 0, secret: true, description: 'Unlocked by finding the ribbon bow.' },
+  { id: 'sunglasses', name: 'Sunglasses', emoji: '🕶️', price: 18, description: 'A cool pair of sunny-day shades.' },
+  { id: 'thug-life', name: 'Pixel Shades', emoji: '😎', price: 24, description: 'Black pixelated mosaic sunglasses.' },
+  { id: 'flower', name: 'Daisy Flower', emoji: '🌸', price: 12, description: 'A cheerful flower for Bunny’s ear.' },
+  { id: 'angel-wings', name: 'Angel Wings', emoji: '🤍', price: 42, description: 'Soft wings for a heavenly hop.' },
+  { id: 'devil-wings', name: 'Devil Wings', emoji: '😈', price: 38, description: 'Spiky wings with a mischievous look.' },
+  { id: 'devil-horns', name: 'Devil Horns', emoji: '👿', price: 20, description: 'Tiny twisted horns for cloudy mischief.' },
+  { id: 'reversed-cap', name: 'Reversed Cap', emoji: '🧢', price: 16, description: 'A backwards baseball cap.' },
+  { id: 'color-nose', name: 'Color-Changing Nose', emoji: '🎨', price: 28, description: 'A bright nose that cycles through colors.' },
+];
+
+function loadOwnedAccessories() {
+  try {
+    const saved = JSON.parse(localStorage.getItem('sky-jumper-owned-accessories') || '[]');
+    return new Set(['none', ...saved.filter(id => id === 'bow' || SHOP_ACCESSORIES.some(item => item.id === id))]);
+  } catch {
+    return new Set(['none']);
+  }
+}
+const ownedAccessoryIds = loadOwnedAccessories();
+let equippedAccessoryId = 'none';
+try {
+  const saved = localStorage.getItem('sky-jumper-equipped-accessory');
+  if (ownedAccessoryIds.has(saved)) equippedAccessoryId = saved;
+} catch {}
+
+function saveAccessoryState() {
+  try {
+    localStorage.setItem('sky-jumper-owned-accessories', JSON.stringify([...ownedAccessoryIds]));
+    localStorage.setItem('sky-jumper-equipped-accessory', equippedAccessoryId);
+  } catch {}
+}
+
+function saveStarBalance() {
+  try {
+    localStorage.setItem('sky-jumper-star-balance', String(starBalance));
+  } catch {}
+}
+
+function applyAccessory(accessoryId) {
+  equippedAccessoryId = ownedAccessoryIds.has(accessoryId) ? accessoryId : 'none';
+  const accessories = bunny.userData.wearAccessories;
+  const mapping = {
+    bow: 'shopBow',
+    sunglasses: 'sunglasses',
+    'thug-life': 'thugLife',
+    flower: 'flower',
+    'angel-wings': 'angelWings',
+    'devil-wings': 'devilWings',
+    'devil-horns': 'devilHorns',
+    'reversed-cap': 'reversedCap',
+    'color-nose': 'colorNose',
+  };
+  for (const object of Object.values(accessories)) object.visible = false;
+  if (mapping[equippedAccessoryId]) accessories[mapping[equippedAccessoryId]].visible = true;
+  saveAccessoryState();
+}
+
 function renderJournal() {
   ui.collectionGrid.replaceChildren();
   for (const item of journalItems) {
@@ -999,6 +1155,35 @@ function addCollection(id) {
     renderJournal();
   }
   return isNew;
+}
+
+function renderShop() {
+  ui.shopGrid.replaceChildren();
+  ui.shopBalance.textContent = String(starBalance);
+  for (const accessory of SHOP_ACCESSORIES) {
+    if (accessory.secret && !ownedAccessoryIds.has(accessory.id)) continue;
+    const owned = ownedAccessoryIds.has(accessory.id);
+    const equipped = equippedAccessoryId === accessory.id;
+    const action = equipped ? 'Wearing' : owned ? 'Wear' : `Buy · ${accessory.price} ✦`;
+    const card = document.createElement('article');
+    card.className = 'shop-accessory-card';
+    card.innerHTML = `<div class="shop-accessory-preview" aria-hidden="true">${accessory.emoji}</div><h3>${accessory.name}</h3><p>${accessory.description}</p><button class="primary-button" type="button" data-accessory-id="${accessory.id}" ${equipped || (!owned && starBalance < accessory.price) ? 'disabled' : ''}>${action}</button>`;
+    ui.shopGrid.append(card);
+  }
+  ui.starCount.textContent = String(starBalance);
+}
+
+function chooseAccessory(accessoryId) {
+  const accessory = SHOP_ACCESSORIES.find(item => item.id === accessoryId);
+  if (!accessory || (accessory.secret && !ownedAccessoryIds.has(accessoryId))) return;
+  if (!ownedAccessoryIds.has(accessoryId)) {
+    if (starBalance < accessory.price) return;
+    starBalance -= accessory.price;
+    ownedAccessoryIds.add(accessoryId);
+    saveStarBalance();
+  }
+  applyAccessory(accessoryId);
+  renderShop();
 }
 
 
@@ -1390,13 +1575,24 @@ function updatePhysics(delta) {
       pickup.root.visible = false;
       pickedThisRun.add(pickup.root.uuid);
       const isNew = addCollection(pickup.id);
-      if (pickup.id === 'shield') {
+      if (pickup.id === 'star') {
+        starBalance += 1;
+        ui.starCount.textContent = String(starBalance);
+        saveStarBalance();
+        renderShop();
+      } else if (pickup.id === 'shield') {
         bubbleCharges = 1;
         shieldVisual.visible = true;
       } else if (pickup.id === 'rocket') {
         rocketBoostTimer = 10;
       } else if (pickup.id === 'bow') {
         bowCollectedThisRun = true;
+        ownedAccessoryIds.add('bow');
+        saveAccessoryState();
+        renderShop();
+        showToast(isNew ? 'Ribbon Bow unlocked in the accessory shop! 🎀' : 'Ribbon Bow found! 🎀');
+        emitSparkles(pickup.root.position, 12);
+        return;
       }
       emitSparkles(pickup.root.position, 12);
       showToast(isNew ? `${pickup.name} added to your scrapbook! ✧` : `${pickup.name} collected! ✧`);
@@ -1465,6 +1661,9 @@ function updateMovingPlatforms() {
 
 function updateScene(delta) {
   runTime += delta;
+  if (equippedAccessoryId === 'color-nose') {
+    bunny.userData.wearAccessories.colorNose.material.color.setHSL((runTime * .12) % 1, .75, .68);
+  }
   shieldVisual.visible = bubbleCharges > 0;
   if (bubbleCharges > 0) {
     shieldVisual.position.set(
@@ -1626,6 +1825,32 @@ function closeJournal() {
   ui.journalScreen.classList.add('hidden');
 }
 
+function openShop() {
+  shopReturnState = gameState;
+  if (gameState === 'playing') {
+    gameState = 'paused';
+    keys.clear();
+    ui.pauseScreen.classList.remove('hidden');
+    document.querySelector('#game').classList.add('paused');
+    setMusicPaused(true);
+    updatePauseButton();
+  }
+  renderShop();
+  ui.shopScreen.classList.remove('hidden');
+}
+
+function closeShop() {
+  ui.shopScreen.classList.add('hidden');
+  if (shopReturnState === 'playing') {
+    gameState = 'playing';
+    keys.clear();
+    ui.pauseScreen.classList.add('hidden');
+    document.querySelector('#game').classList.remove('paused');
+    setMusicPaused(false);
+    updatePauseButton();
+    startAnimationLoop();
+  }
+}
 
 function openHowTo() {
   guideReturnState = gameState;
@@ -1678,6 +1903,15 @@ document.querySelector('#journal-close').addEventListener('click', closeJournal)
 ui.journalScreen.addEventListener('click', event => {
   if (event.target === ui.journalScreen) closeJournal();
 });
+ui.shopOpen.addEventListener('click', openShop);
+ui.shopClose.addEventListener('click', closeShop);
+ui.shopScreen.addEventListener('click', event => {
+  if (event.target === ui.shopScreen) closeShop();
+});
+ui.shopGrid.addEventListener('click', event => {
+  const button = event.target.closest('[data-accessory-id]');
+  if (button) chooseAccessory(button.dataset.accessoryId);
+});
 document.querySelector('#howto-close').addEventListener('click', closeHowTo);
 ui.howToScreen.addEventListener('click', event => {
   if (event.target === ui.howToScreen) closeHowTo();
@@ -1693,7 +1927,8 @@ document.querySelector('.brand').addEventListener('click', event => {
 addEventListener('keydown', event => {
   if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(event.code)) event.preventDefault();
   if (event.code === 'Escape') {
-    if (!ui.journalScreen.classList.contains('hidden')) closeJournal();
+    if (!ui.shopScreen.classList.contains('hidden')) closeShop();
+    else if (!ui.journalScreen.classList.contains('hidden')) closeJournal();
     else if (!ui.howToScreen.classList.contains('hidden')) closeHowTo();
     else if (gameState === 'playing' || gameState === 'paused') togglePause();
     return;

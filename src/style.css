@@ -31,6 +31,8 @@ button { color: inherit; }
 .brand { justify-self: start; color: #446578; text-decoration: none; display: inline-flex; align-items: center; gap: 10px; font-weight: 900; font-size: 15px; }
 .brand-mark { display: grid; place-items: center; width: 29px; height: 29px; border-radius: 10px; background: rgba(255, 250, 240, .8); color: #eb9eb6; font-size: 19px; box-shadow: 0 2px 0 rgba(89, 132, 155, .12); }
 .hud { justify-self: center; min-width: 120px; height: 38px; border: 1px solid rgba(255, 255, 255, .69); border-radius: 14px; padding: 0 14px; display: flex; align-items: center; justify-content: center; gap: 9px; background: rgba(250, 253, 251, .58); color: #557383; font-size: 13px; font-weight: 800; backdrop-filter: blur(8px); }
+.hud-star { color: #eebd65; font-size: 17px; }
+.hud-divider { width: 1px; height: 16px; margin: 0 3px; background: #d4e3df; }
 .page-count { font-family: 'DM Mono', monospace; font-size: 11px; }
 .page-count > span { color: #9bb0b2; }
 .journal-button { justify-self: end; position: relative; min-height: 38px; border: 1px solid rgba(255,255,255,.74); border-radius: 12px; padding: 0 13px; display: flex; align-items: center; gap: 8px; background: rgba(255,250,240,.7); color: #567182; font-size: 12px; font-weight: 800; cursor: pointer; box-shadow: 0 3px 0 rgba(86,129,150,.09); transition: transform .18s, background .18s; }
@@ -141,6 +143,19 @@ kbd { margin-left: 3px; padding: 1px 4px; border: 1px solid #e9e4d8; border-radi
 .guide-collectibles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .guide-collectibles .guide-entry { align-items: flex-start; }
 .guide-collectibles .guide-picture { flex-basis: 38px; width: 38px; height: 38px; }
+.shop-book { width: min(820px, 100%); }
+.shop-paper { max-height: calc(100dvh - 70px); }
+.shop-balance { display: flex; justify-content: space-between; align-items: center; margin: 13px 0 8px; color: #849996; font: 11px 'DM Mono', monospace; }
+.shop-balance strong { color: #bc8e46; font-size: 13px; }
+.shop-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.shop-accessory-card { min-width: 0; padding: 9px; border: 1px solid #eee3d1; border-radius: 6px; background: rgba(255,255,255,.62); text-align: center; }
+.shop-accessory-preview { height: 72px; display: grid; place-items: center; border-radius: 5px; background: #eef5f2; font-size: 38px; }
+.shop-accessory-card:nth-child(3n + 2) .shop-accessory-preview { background: #fae9ed; }
+.shop-accessory-card:nth-child(3n + 3) .shop-accessory-preview { background: #f7efd9; }
+.shop-accessory-card h3 { margin: 7px 0 2px; color: #587487; font: 17px 'Patrick Hand', cursive; }
+.shop-accessory-card p { min-height: 28px; margin: 0 0 7px; color: #929d98; font: 12px/1.2 'Patrick Hand', cursive; }
+.shop-accessory-card .primary-button { min-height: 35px; padding: 0 7px; border-radius: 8px; font-size: 11px; }
+.shop-accessory-card .primary-button:disabled { border-bottom-color: #b6c8bd; background: #b8cfc4; cursor: default; opacity: .8; }
 .paper-tape { position: absolute; z-index: 1; width: 46px; height: 12px; top: 6px; background: rgba(236,206,169,.55); }
 .tape-left { left: 62px; transform: rotate(-9deg); }
 .tape-right { right: 28px; transform: rotate(7deg); }
@@ -178,6 +193,10 @@ kbd { margin-left: 3px; padding: 1px 4px; border: 1px solid #e9e4d8; border-radi
   .guide-paper { max-height: calc(100dvh - 38px); padding: 21px 12px 15px 31px; }
   .guide-grid, .guide-collectibles { grid-template-columns: minmax(0, 1fr); }
   .guide-section { margin-top: 15px; }
+  .shop-paper { max-height: calc(100dvh - 38px); padding: 21px 12px 15px 31px; }
+  .shop-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+  .shop-accessory-card { padding: 7px; }
+  .shop-accessory-preview { height: 58px; font-size: 32px; }
 }
 
 @media (hover: none) and (pointer: coarse) {
