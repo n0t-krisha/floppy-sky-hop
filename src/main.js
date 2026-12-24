@@ -371,18 +371,37 @@ function makeBunny() {
   shopBow.add(bowLeft, bowRight);
 
   const thugLife = new THREE.Group();
-  const glassesTexture = new THREE.TextureLoader().load(`${import.meta.env.BASE_URL}pixel-glasses.png`);
-  glassesTexture.colorSpace = THREE.SRGBColorSpace;
-  glassesTexture.magFilter = THREE.NearestFilter;
-  glassesTexture.minFilter = THREE.NearestFilter;
   const glassesMaterial = new THREE.MeshBasicMaterial({
-    map: glassesTexture,
     transparent: true,
     alphaTest: .5,
+    side: THREE.DoubleSide,
   });
-  const glassesImage = new THREE.Mesh(new THREE.PlaneGeometry(.42, .236), glassesMaterial);
-  glassesImage.position.set(0, .39, -.525);
+  const glassesImage = new THREE.Mesh(new THREE.PlaneGeometry(.52, .2925), glassesMaterial);
+  glassesImage.position.set(0, .39, -.54);
+  glassesImage.renderOrder = 5;
   thugLife.add(glassesImage);
+  const glassesTexture = new THREE.TextureLoader().load(`${import.meta.env.BASE_URL}pixel-glasses.png`, texture => {
+    const image = texture.image;
+    const canvas = document.createElement('canvas');
+    canvas.width = image.width;
+    canvas.height = image.height;
+    const context = canvas.getContext('2d');
+    context.drawImage(image, 0, 0);
+    const pixels = context.getImageData(0, 0, canvas.width, canvas.height);
+    for (let index = 0; index < pixels.data.length; index += 4) {
+      const red = pixels.data[index];
+      const green = pixels.data[index + 1];
+      const blue = pixels.data[index + 2];
+      if (red > 235 && green > 235 && blue > 235) pixels.data[index + 3] = 0;
+    }
+    context.putImageData(pixels, 0, 0);
+    const transparentTexture = new THREE.CanvasTexture(canvas);
+    transparentTexture.colorSpace = THREE.SRGBColorSpace;
+    transparentTexture.magFilter = THREE.NearestFilter;
+    transparentTexture.minFilter = THREE.NearestFilter;
+    glassesImage.material.map = transparentTexture;
+    glassesImage.material.needsUpdate = true;
+  });
 
   const flower = new THREE.Group();
   for (let petal = 0; petal < 6; petal += 1) {
@@ -1068,7 +1087,7 @@ const journalItems = [
 const SHOP_ACCESSORIES = [
   { id: 'none', name: 'No Accessory', emoji: '✦', price: 0, description: 'Wear Bunny as Bunny.' },
   { id: 'bow', name: 'Bow', emoji: '🎀', price: 0, secret: true, description: 'Unlocked by finding the bow.' },
-  { id: 'thug-life', name: 'Pixel Shades', emoji: '😎', price: 24, description: 'Black pixelated mosaic sunglasses.' },
+  { id: 'thug-life', name: 'Pixel Shades', emoji: '🕶️', price: 24, description: 'Black pixelated mosaic sunglasses.' },
   { id: 'flower', name: 'Daisy Flower', emoji: '🌸', price: 12, description: 'A cheerful flower for Bunny’s ear.' },
   { id: 'angel-wings', name: 'Angel Wings', emoji: '🤍', price: 42, description: 'Soft wings for a heavenly hop.' },
   { id: 'devil-wings', name: 'Devil Wings', emoji: '😈', price: 38, description: 'Spiky wings with a mischievous look.' },
@@ -1158,10 +1177,7 @@ function renderShop() {
     const action = equipped ? 'Wearing' : owned ? 'Wear' : `Buy · ${accessory.price} ✦`;
     const card = document.createElement('article');
     card.className = 'shop-accessory-card';
-    const preview = accessory.id === 'thug-life'
-      ? `<img class="pixel-glasses-preview" src="${import.meta.env.BASE_URL}pixel-glasses.png" alt="">`
-      : accessory.emoji;
-    card.innerHTML = `<div class="shop-accessory-preview" aria-hidden="true">${preview}</div><h3>${accessory.name}</h3><button class="primary-button" type="button" data-accessory-id="${accessory.id}" ${equipped || (!owned && starBalance < accessory.price) ? 'disabled' : ''}>${action}</button>`;
+    card.innerHTML = `<div class="shop-accessory-preview" aria-hidden="true">${accessory.emoji}</div><h3>${accessory.name}</h3><button class="primary-button" type="button" data-accessory-id="${accessory.id}" ${equipped || (!owned && starBalance < accessory.price) ? 'disabled' : ''}>${action}</button>`;
     ui.shopGrid.append(card);
   }
   ui.starCount.textContent = String(starBalance);
