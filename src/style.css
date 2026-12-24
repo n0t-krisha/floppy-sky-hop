@@ -150,6 +150,7 @@ kbd { margin-left: 3px; padding: 1px 4px; border: 1px solid #e9e4d8; border-radi
 .shop-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
 .shop-accessory-card { min-width: 0; padding: 9px; border: 1px solid #eee3d1; border-radius: 6px; background: rgba(255,255,255,.62); text-align: center; }
 .shop-accessory-preview { height: 72px; display: grid; place-items: center; border-radius: 5px; background: #eef5f2; font-size: 38px; }
+.pixel-glasses-preview { width: 62px; height: 35px; object-fit: contain; image-rendering: pixelated; }
 .shop-accessory-card:nth-child(3n + 2) .shop-accessory-preview { background: #fae9ed; }
 .shop-accessory-card:nth-child(3n + 3) .shop-accessory-preview { background: #f7efd9; }
 .shop-accessory-card h3 { margin: 7px 0 2px; color: #587487; font: 17px 'Patrick Hand', cursive; }

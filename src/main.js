@@ -370,25 +370,19 @@ function makeBunny() {
   sphere(shopBow, mats.honeyLight, 0, .67, -.55, .07, .07, .05, 0);
   shopBow.add(bowLeft, bowRight);
 
-  const sunglasses = new THREE.Group();
-  for (const eyeX of [-.12, .12]) {
-    const frame = new THREE.Mesh(new THREE.TorusGeometry(.077, .012, 5, 12), mats.ink);
-    frame.position.set(eyeX, .39, -.51);
-    sunglasses.add(frame);
-  }
-  box(sunglasses, mats.ink, 0, .39, -.51, .1, .018, .018);
-  box(sunglasses, mats.ink, -.19, .43, -.51, .09, .018, .018).rotation.z = -.25;
-  box(sunglasses, mats.ink, .19, .43, -.51, .09, .018, .018).rotation.z = .25;
-
   const thugLife = new THREE.Group();
-  for (const eyeX of [-.115, .115]) {
-    box(thugLife, mats.ink, eyeX, .39, -.51, .155, .095, .018);
-    box(thugLife, mats.cloud, eyeX - .045, .42, -.525, .018, .018, .008);
-    box(thugLife, mats.cloud, eyeX + .04, .36, -.525, .018, .018, .008);
-  }
-  box(thugLife, mats.ink, 0, .39, -.525, .1, .028, .012);
-  box(thugLife, mats.ink, -.19, .44, -.51, .09, .018, .018).rotation.z = -.15;
-  box(thugLife, mats.ink, .19, .44, -.51, .09, .018, .018).rotation.z = .15;
+  const glassesTexture = new THREE.TextureLoader().load(`${import.meta.env.BASE_URL}pixel-glasses.png`);
+  glassesTexture.colorSpace = THREE.SRGBColorSpace;
+  glassesTexture.magFilter = THREE.NearestFilter;
+  glassesTexture.minFilter = THREE.NearestFilter;
+  const glassesMaterial = new THREE.MeshBasicMaterial({
+    map: glassesTexture,
+    transparent: true,
+    alphaTest: .5,
+  });
+  const glassesImage = new THREE.Mesh(new THREE.PlaneGeometry(.42, .236), glassesMaterial);
+  glassesImage.position.set(0, .39, -.525);
+  thugLife.add(glassesImage);
 
   const flower = new THREE.Group();
   for (let petal = 0; petal < 6; petal += 1) {
@@ -431,8 +425,8 @@ function makeBunny() {
   );
   colorNose.position.set(0, .27, -.495);
   colorNose.scale.set(1, .82, .45);
-  accessories.add(shopBow, sunglasses, thugLife, flower, angelWings, devilWings, devilHorns, reversedCap, colorNose);
-  for (const accessory of [shopBow, sunglasses, thugLife, flower, angelWings, devilWings, devilHorns, reversedCap, colorNose]) {
+  accessories.add(shopBow, thugLife, flower, angelWings, devilWings, devilHorns, reversedCap, colorNose);
+  for (const accessory of [shopBow, thugLife, flower, angelWings, devilWings, devilHorns, reversedCap, colorNose]) {
     accessory.visible = false;
   }
   bunny.userData.body = body;
@@ -443,7 +437,7 @@ function makeBunny() {
   bunny.userData.eyes = eyes;
   bunny.userData.skinMaterials = skinMaterials;
   bunny.userData.skinAccessories = { pandaMask, swanNeck, swanBeak, quokkaCheeks, hamsterTears, hamsterGlints, hamsterBow };
-  bunny.userData.wearAccessories = { shopBow, sunglasses, thugLife, flower, angelWings, devilWings, devilHorns, reversedCap, colorNose };
+  bunny.userData.wearAccessories = { shopBow, thugLife, flower, angelWings, devilWings, devilHorns, reversedCap, colorNose };
   scene.add(bunny);
   return bunny;
 }
@@ -495,13 +489,16 @@ const itemDefinitions = [
   { id: 'blossom', name: 'Cherry Blossom', icon: '🌸', description: 'A flower that loves the sky.', positions: [[.4, -8.5, -.8], [.1, -28.3, .7]] },
   { id: 'feather', name: 'Bird Feather', icon: '羽', description: 'Left by a passing friend.', positions: [[.1, -18.7]] },
   { id: 'rainbow', name: 'Rainbow', icon: '🌈', description: 'A tiny piece of sunshine.', positions: [[-1.7, -42.9, .8]] },
-  { id: 'bow', name: 'Ribbon Bow', icon: '🎀', description: 'A tiny ribbon with a secret sparkle.', positions: [[1.2, -47.8]] },
+  { id: 'bow', name: 'Bow', icon: '🎀', description: 'A tiny ribbon with a secret sparkle.', positions: [] },
   { id: 'shield', name: 'Bubble Shield', icon: '🫧', description: 'Blocks one obstacle hit.', positions: [[0, -13.6, .9]] },
   { id: 'rocket', name: 'Carrot Rocket', icon: '🥕🚀', description: 'Jump higher for 10 seconds.', positions: [[0, -28.3, -.9]] },
 ];
 const firstLevelItems = itemDefinitions.map(item => item.positions.map(([x, z, offsetX = 0]) => [x, z, offsetX]));
+const bowItemIndex = itemDefinitions.findIndex(item => item.id === 'bow');
+firstLevelItems[bowItemIndex] = [[1.2, -47.8, 0]];
 for (let levelIndex = 1; levelIndex < LEVEL_COUNT; levelIndex += 1) {
   for (let itemIndex = 0; itemIndex < itemDefinitions.length; itemIndex += 1) {
+    if (itemDefinitions[itemIndex].id === 'bow' && levelIndex + 1 !== 15) continue;
     for (const [x, z, offsetX] of firstLevelItems[itemIndex]) {
       const platformIndex = baseRoute.findIndex(platform => Math.abs(platform.z - z) < .01);
       if (platformIndex < 0) continue;
@@ -565,7 +562,6 @@ for (const definition of itemDefinitions) {
         charm.position.z = -.05;
         root.add(charm);
         const arch = new THREE.Mesh(new THREE.TorusGeometry(.21, .055, 3, 8, Math.PI), mats.pink);
-        arch.rotation.z = Math.PI;
         arch.position.z = -.05;
         root.add(arch);
       }
@@ -834,7 +830,6 @@ rainbowColors.forEach((color, index) => {
   rainbowGroup.add(arc);
 });
 rainbowGroup.position.set(-6.5, 2.7, -47);
-rainbowGroup.rotation.z = Math.PI;
 scene.add(rainbowGroup);
 
 const sunDisk = new THREE.Mesh(new THREE.CircleGeometry(2.1, 12), new THREE.MeshBasicMaterial({ color: '#fff0c8', transparent: true, opacity: .43, depthWrite: false }));
@@ -1062,7 +1057,7 @@ const journalItems = [
   { id: 'blossom', name: 'Cherry Blossom', icon: '🌸', description: 'A flower that loves the sky.' },
   { id: 'feather', name: 'Feather', icon: '羽', description: 'Left by a passing friend.' },
   { id: 'rainbow', name: 'Rainbow', icon: '🌈', description: 'A tiny piece of sunshine.' },
-  { id: 'bow', name: 'Ribbon Bow', icon: '🎀', description: 'A tiny ribbon with a secret sparkle.' },
+  { id: 'bow', name: 'Bow', icon: '🎀', description: 'A tiny ribbon with a secret sparkle.' },
   { id: 'honey', name: 'Honey Puddle', icon: '🍯', description: 'Sticky, sweet, and rather slow.' },
   { id: 'yarn', name: 'Yarn Ball', icon: '🧶', description: 'A tumble with a soft landing.' },
   { id: 'shield', name: 'Bubble Shield', icon: '🫧', description: 'A one-hit bubble of protection.' },
@@ -1072,8 +1067,7 @@ const journalItems = [
 
 const SHOP_ACCESSORIES = [
   { id: 'none', name: 'No Accessory', emoji: '✦', price: 0, description: 'Wear Bunny as Bunny.' },
-  { id: 'bow', name: 'Ribbon Bow', emoji: '🎀', price: 0, secret: true, description: 'Unlocked by finding the ribbon bow.' },
-  { id: 'sunglasses', name: 'Sunglasses', emoji: '🕶️', price: 18, description: 'A cool pair of sunny-day shades.' },
+  { id: 'bow', name: 'Bow', emoji: '🎀', price: 0, secret: true, description: 'Unlocked by finding the bow.' },
   { id: 'thug-life', name: 'Pixel Shades', emoji: '😎', price: 24, description: 'Black pixelated mosaic sunglasses.' },
   { id: 'flower', name: 'Daisy Flower', emoji: '🌸', price: 12, description: 'A cheerful flower for Bunny’s ear.' },
   { id: 'angel-wings', name: 'Angel Wings', emoji: '🤍', price: 42, description: 'Soft wings for a heavenly hop.' },
@@ -1116,7 +1110,6 @@ function applyAccessory(accessoryId) {
   const accessories = bunny.userData.wearAccessories;
   const mapping = {
     bow: 'shopBow',
-    sunglasses: 'sunglasses',
     'thug-life': 'thugLife',
     flower: 'flower',
     'angel-wings': 'angelWings',
@@ -1138,7 +1131,7 @@ function renderJournal() {
     const illustration = item.id === 'rocket'
       ? '<span class="carrot-rocket-icon"><span class="carrot-rocket-flame"></span><span class="carrot-rocket-fin carrot-rocket-fin-left"></span><span class="carrot-rocket-fin carrot-rocket-fin-right"></span><span class="carrot-rocket-body"><span class="carrot-rocket-window"></span><span class="carrot-rocket-stripe"></span></span><span class="carrot-rocket-leaf carrot-rocket-leaf-left"></span><span class="carrot-rocket-leaf carrot-rocket-leaf-right"></span></span>'
       : item.icon;
-    card.innerHTML = `<span class="collection-check" aria-label="collected">✓</span><div class="collection-illustration" aria-hidden="true">${illustration}</div><h3 class="collection-name">${item.name}</h3><p class="collection-description">${collection.has(item.id) ? item.description : 'a little mystery…'}</p>`;
+    card.innerHTML = `<span class="collection-check" aria-label="collected">✓</span><div class="collection-illustration" aria-hidden="true">${illustration}</div><h3 class="collection-name">${item.name}</h3>`;
     ui.collectionGrid.append(card);
   }
   ui.journalProgress.textContent = `${collection.size} of ${journalItems.length} found　✧`;
@@ -1165,7 +1158,10 @@ function renderShop() {
     const action = equipped ? 'Wearing' : owned ? 'Wear' : `Buy · ${accessory.price} ✦`;
     const card = document.createElement('article');
     card.className = 'shop-accessory-card';
-    card.innerHTML = `<div class="shop-accessory-preview" aria-hidden="true">${accessory.emoji}</div><h3>${accessory.name}</h3><p>${accessory.description}</p><button class="primary-button" type="button" data-accessory-id="${accessory.id}" ${equipped || (!owned && starBalance < accessory.price) ? 'disabled' : ''}>${action}</button>`;
+    const preview = accessory.id === 'thug-life'
+      ? `<img class="pixel-glasses-preview" src="${import.meta.env.BASE_URL}pixel-glasses.png" alt="">`
+      : accessory.emoji;
+    card.innerHTML = `<div class="shop-accessory-preview" aria-hidden="true">${preview}</div><h3>${accessory.name}</h3><button class="primary-button" type="button" data-accessory-id="${accessory.id}" ${equipped || (!owned && starBalance < accessory.price) ? 'disabled' : ''}>${action}</button>`;
     ui.shopGrid.append(card);
   }
   ui.starCount.textContent = String(starBalance);
@@ -1591,7 +1587,7 @@ function updatePhysics(delta) {
         ownedAccessoryIds.add('bow');
         saveAccessoryState();
         renderShop();
-        showToast(isNew ? 'Ribbon Bow unlocked in the accessory shop! 🎀' : 'Ribbon Bow found! 🎀');
+        showToast(isNew ? 'Bow unlocked in the accessory shop! 🎀' : 'Bow found! 🎀');
         emitSparkles(pickup.root.position, 12);
         return;
       }
