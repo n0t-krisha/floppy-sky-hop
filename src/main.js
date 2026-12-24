@@ -506,7 +506,7 @@ function makeStar() {
 const itemDefinitions = [
   { id: 'star', name: 'Star', icon: '✦', description: 'A little wish from above.', positions: [[-1.4, -3.5], [.4, -8.5], [1.7, -13.6], [-1.5, -23.5], [1.5, -33.1], [-1.7, -42.9]] },
   { id: 'blossom', name: 'Cherry Blossom', icon: '🌸', description: 'A flower that loves the sky.', positions: [[.4, -8.5, -.8], [.1, -28.3, .7]] },
-  { id: 'feather', name: 'Bird Feather', icon: '羽', description: 'Left by a passing friend.', positions: [[.1, -18.7]] },
+  { id: 'feather', name: 'Feather', icon: '羽', description: 'Left by a passing friend.', positions: [[.1, -18.7]] },
   { id: 'rainbow', name: 'Rainbow', icon: '🌈', description: 'A tiny piece of sunshine.', positions: [[-1.7, -42.9, .8]] },
   { id: 'bow', name: 'Bow', icon: '🎀', description: 'A tiny ribbon with a secret sparkle.', positions: [] },
   { id: 'shield', name: 'Bubble Shield', icon: '🫧', description: 'Blocks one obstacle hit.', positions: [[0, -13.6, .9]] },
@@ -842,6 +842,27 @@ for (let index = 0; index < 15; index += 1) {
   petals.push(petal);
 }
 
+const butterflies = [];
+const butterflyMaterial = new THREE.MeshStandardMaterial({ color: '#efb3c3', roughness: 1, flatShading: true, side: THREE.DoubleSide });
+for (let index = 0; index < 8; index += 1) {
+  const butterfly = new THREE.Group();
+  for (const side of [-1, 1]) {
+    const wing = new THREE.Mesh(new THREE.CircleGeometry(.16, 5), butterflyMaterial);
+    wing.position.set(side * .12, 0, 0);
+    wing.scale.set(.7, 1.15, 1);
+    wing.rotation.z = side * -.35;
+    wing.userData.side = side;
+    butterfly.add(wing);
+  }
+  butterfly.position.set(-10 + index * 2.8, 3.2 + (index % 3) * 1.15, -12 - index * 5);
+  butterfly.userData.offset = index * .73;
+  butterfly.userData.homeX = butterfly.position.x;
+  butterfly.userData.homeY = butterfly.position.y;
+  butterfly.userData.homeZ = butterfly.position.z;
+  scene.add(butterfly);
+  butterflies.push(butterfly);
+}
+
 const rainbowGroup = new THREE.Group();
 const rainbowColors = ['#f4b4c0', '#f3d292', '#c8d9a5', '#acdced'];
 rainbowColors.forEach((color, index) => {
@@ -854,15 +875,18 @@ scene.add(rainbowGroup);
 const sunDisk = new THREE.Mesh(new THREE.CircleGeometry(2.1, 12), new THREE.MeshBasicMaterial({ color: '#fff0c8', transparent: true, opacity: .43, depthWrite: false }));
 sunDisk.position.set(8, 8, -39);
 scene.add(sunDisk);
+const sunGlimmers = [];
 for (let ray = 0; ray < 10; ray += 1) {
   const angle = ray * Math.PI * 2 / 10;
   const glimmer = new THREE.Mesh(new THREE.BoxGeometry(.045, .5, .02), new THREE.MeshBasicMaterial({ color: '#fff4d9', transparent: true, opacity: .46 }));
   glimmer.position.set(8 + Math.cos(angle) * 2.65, 8 + Math.sin(angle) * 2.65, -39);
   glimmer.rotation.z = angle;
   scene.add(glimmer);
+  sunGlimmers.push(glimmer);
 }
 
 const collection = new Set();
+let backgroundLevelOffsetZ = 0;
 function loadStarBalance() {
   try {
     return Math.max(0, Number(localStorage.getItem('sky-jumper-star-balance')) || 0);
@@ -1263,6 +1287,12 @@ function setLevel(level) {
   const levelStartIndex = stageIndex * PLATFORMS_PER_LEVEL;
   const startPlatform = routeClouds[levelStartIndex];
   const theme = LEVEL_THEMES[stageIndex];
+  backgroundLevelOffsetZ = startPlatform.z - routeClouds[0].z;
+  rainbowGroup.position.z = -47 + backgroundLevelOffsetZ;
+  sunDisk.position.z = -39 + backgroundLevelOffsetZ;
+  for (const glimmer of sunGlimmers) {
+    glimmer.position.z = sunDisk.position.z;
+  }
   bunny.position.set(startPlatform.x, startPlatform.top + startPlatform.group.position.y + bunnyHalfHeight, startPlatform.z + 1.15);
   bunny.rotation.set(0, 0, 0);
   bunny.userData.body.rotation.set(0, 0, 0);
@@ -1730,7 +1760,7 @@ function updateScene(delta) {
     const y = cloud.y + Math.sin(runTime * .7 + cloud.offset) * .23;
     for (let partIndex = 0; partIndex < floatingCloudParts.length; partIndex += 1) {
       const part = floatingCloudParts[partIndex];
-      cloudPuffTransform.position.set(x + part.x * cloud.scale, y + part.y * cloud.scale, cloud.z + part.z * cloud.scale);
+      cloudPuffTransform.position.set(x + part.x * cloud.scale, y + part.y * cloud.scale, cloud.z + backgroundLevelOffsetZ + part.z * cloud.scale);
       cloudPuffTransform.scale.set(part.sx * cloud.scale, part.sy * cloud.scale, part.sz * cloud.scale);
       cloudPuffTransform.updateMatrix();
       floatingCloudMesh.setMatrixAt(cloud.index * floatingCloudParts.length + partIndex, cloudPuffTransform.matrix);
@@ -1740,7 +1770,7 @@ function updateScene(delta) {
   for (let index = 0; index < sparkles.length; index += 1) {
     const sparkle = sparkles[index];
     const visible = Math.sin(runTime * 2 + sparkle.offset) > -.28;
-    sparkleTransform.position.set(sparkle.x, sparkle.y, sparkle.z);
+    sparkleTransform.position.set(sparkle.x, sparkle.y, sparkle.z + backgroundLevelOffsetZ);
     sparkleTransform.rotation.set(0, runTime * .7 + sparkle.offset, 0);
     sparkleTransform.scale.setScalar(visible ? .055 : 0);
     sparkleTransform.updateMatrix();
@@ -1750,6 +1780,8 @@ function updateScene(delta) {
   for (const bird of birds) {
     bird.bird.position.x = bird.homeX + Math.sin(runTime * .45 + bird.offset) * 1.1;
     bird.bird.position.y += Math.sin(runTime * 2 + bird.offset) * delta * .2;
+    const birdIndex = birds.indexOf(bird);
+    bird.bird.position.z = -8 - birdIndex * 10 + backgroundLevelOffsetZ;
     const flap = Math.sin(runTime * 5 + bird.offset) * .3;
     bird.wingLeft.rotation.z = flap;
     bird.wingRight.rotation.z = -flap;
@@ -1757,6 +1789,17 @@ function updateScene(delta) {
   for (const petal of petals) {
     petal.position.y += Math.sin(runTime * 1.6 + petal.userData.offset) * delta * .16;
     petal.rotation.z += delta * .4;
+    const petalIndex = petals.indexOf(petal);
+    petal.position.z = -3 - petalIndex * 3.7 + backgroundLevelOffsetZ;
+  }
+  for (const butterfly of butterflies) {
+    butterfly.position.x = butterfly.userData.homeX + Math.sin(runTime * .65 + butterfly.userData.offset) * 1.5;
+    butterfly.position.y = butterfly.userData.homeY + Math.sin(runTime * 1.8 + butterfly.userData.offset) * .35;
+    butterfly.position.z = butterfly.userData.homeZ + backgroundLevelOffsetZ;
+    for (const wing of butterfly.children) {
+      const side = wing.userData.side;
+      wing.rotation.y = side * Math.sin(runTime * 8 + butterfly.userData.offset) * .8;
+    }
   }
   let particleIndex = 0;
   while (particleIndex < particles.length) {
