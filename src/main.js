@@ -913,6 +913,7 @@ let bowCollectedThisRun = false;
 let newlyDiscovered = false;
 let audioContext;
 let masterGain;
+let audioVolume = .55;
 let audioMuted = false;
 let animationFrameId = 0;
 let displayedPage = 0;
@@ -937,8 +938,13 @@ const ui = {
   pauseButton: document.querySelector('#pause-toggle'),
   howToButton: document.querySelector('#howto-open'),
   howToScreen: document.querySelector('#howto-screen'),
+  soundControl: document.querySelector('#sound-control'),
   soundButton: document.querySelector('#sound-toggle'),
   soundIcon: document.querySelector('#sound-icon'),
+  volumePopover: document.querySelector('#volume-popover'),
+  volumeSlider: document.querySelector('#sound-volume'),
+  volumeValue: document.querySelector('#volume-value'),
+  volumeMute: document.querySelector('#volume-mute'),
   musicPlayer: document.querySelector('#music-player'),
   resultScreen: document.querySelector('#result-screen'),
   journalScreen: document.querySelector('#journal-screen'),
@@ -971,28 +977,33 @@ function ensureAudio() {
   if (!audioContext) {
     audioContext = new AudioContextClass();
     masterGain = audioContext.createGain();
-    masterGain.gain.value = audioMuted ? 0 : .55;
+    masterGain.gain.value = audioMuted ? 0 : audioVolume;
     masterGain.connect(audioContext.destination);
   }
   if (audioContext.state === 'suspended') void audioContext.resume();
 }
 
-function postMusicCommand(command) {
+function postMusicCommand(command, args = []) {
   try {
     const frame = ui.musicPlayer.querySelector('iframe');
-    frame?.contentWindow?.postMessage(JSON.stringify({ event: 'command', func: command, args: [] }), '*');
+    frame?.contentWindow?.postMessage(JSON.stringify({ event: 'command', func: command, args }), '*');
   } catch (error) {
     console.warn('Background music is unavailable.', error);
   }
 }
 
+function isAudioMuted() {
+  return audioMuted || audioVolume === 0;
+}
+
 function setMusicPaused(paused) {
-  postMusicCommand(paused ? 'pauseVideo' : 'playVideo');
-  ui.musicPlayer.classList.toggle('visible', !paused && !audioMuted);
+  const muted = isAudioMuted();
+  postMusicCommand(paused || muted ? 'pauseVideo' : 'playVideo');
+  ui.musicPlayer.classList.toggle('visible', !paused && !muted);
 }
 
 function playHopSound() {
-  if (audioMuted || !audioContext || !masterGain) return;
+  if (isAudioMuted() || !audioContext || !masterGain) return;
   const now = audioContext.currentTime;
   const tone = audioContext.createOscillator();
   const envelope = audioContext.createGain();
@@ -1013,7 +1024,7 @@ function playHopSound() {
 }
 
 function playSecretUnlockJingle() {
-  if (audioMuted || !audioContext || !masterGain) return;
+  if (isAudioMuted() || !audioContext || !masterGain) return;
   const start = audioContext.currentTime;
   for (const [frequency, offset] of [[659, 0], [784, .14], [988, .28], [1318, .46]]) {
     const tone = audioContext.createOscillator();
@@ -1072,27 +1083,55 @@ function togglePause() {
   updatePauseButton();
 }
 
-function toggleAudio() {
+function updateAudioControls() {
+  const muted = isAudioMuted();
+  const percentage = Math.round(audioVolume * 100);
+  ui.volumeSlider.value = String(percentage);
+  ui.volumeValue.value = `${percentage}%`;
+  ui.volumeMute.textContent = muted ? 'Unmute' : 'Mute';
+  ui.volumeMute.setAttribute('aria-pressed', String(muted));
+  ui.soundButton.classList.toggle('muted', muted);
+  ui.soundButton.setAttribute('aria-label', muted ? 'Volume controls, muted' : 'Volume controls');
+  ui.soundButton.title = muted ? 'Volume controls (muted)' : 'Volume controls';
+}
+
+function applyAudioVolume(resumeMusic = false) {
+  const muted = isAudioMuted();
+  if (masterGain && audioContext) {
+    const now = audioContext.currentTime;
+    masterGain.gain.cancelScheduledValues(now);
+    masterGain.gain.setTargetAtTime(muted ? 0 : audioVolume, now, .08);
+  }
+  postMusicCommand('setVolume', [Math.round(audioVolume * 100)]);
+  postMusicCommand(muted ? 'mute' : 'unMute');
+  if (muted || gameState === 'paused') {
+    postMusicCommand('pauseVideo');
+  } else if (resumeMusic) {
+    postMusicCommand('playVideo');
+  }
+  ui.musicPlayer.classList.toggle('visible', !muted && gameState !== 'paused');
+  updateAudioControls();
+}
+
+function toggleVolumePopover() {
+  const open = ui.volumePopover.classList.contains('hidden');
+  ui.volumePopover.classList.toggle('hidden', !open);
+  ui.soundButton.setAttribute('aria-expanded', String(open));
+}
+
+function toggleMute() {
   try {
     ensureAudio();
   } catch (error) {
     console.warn('Sound effects are unavailable.', error);
   }
-  audioMuted = !audioMuted;
-  if (masterGain && audioContext) {
-    const now = audioContext.currentTime;
-    masterGain.gain.cancelScheduledValues(now);
-    masterGain.gain.setTargetAtTime(audioMuted ? 0 : .55, now, .08);
+  if (audioMuted || audioVolume === 0) {
+    audioMuted = false;
+    if (audioVolume === 0) audioVolume = .55;
+  } else {
+    audioMuted = true;
   }
-  postMusicCommand(audioMuted ? 'pauseVideo' : 'unMute');
-  if (!audioMuted && gameState !== 'paused') {
-    postMusicCommand('playVideo');
-  }
-  ui.musicPlayer.classList.toggle('visible', !audioMuted && gameState !== 'paused');
-  ui.soundButton.classList.toggle('muted', audioMuted);
-  ui.soundButton.setAttribute('aria-pressed', String(audioMuted));
-  ui.soundButton.setAttribute('aria-label', audioMuted ? 'Unmute music and sound effects' : 'Mute music and sound effects');
-  ui.soundButton.title = audioMuted ? 'Unmute music and sound effects' : 'Mute music and sound effects';
+  applyAudioVolume(!audioMuted && gameState !== 'paused');
 }
 
 const journalItems = [
@@ -1953,7 +1992,19 @@ document.querySelector('#retry-button').addEventListener('click', () => {
 document.querySelector('#pause-continue').addEventListener('click', togglePause);
 ui.pauseButton.addEventListener('click', togglePause);
 ui.howToButton.addEventListener('click', openHowTo);
-ui.soundButton.addEventListener('click', toggleAudio);
+ui.soundButton.addEventListener('click', toggleVolumePopover);
+ui.volumeSlider.addEventListener('input', () => {
+  audioVolume = Number(ui.volumeSlider.value) / 100;
+  if (audioVolume > 0) audioMuted = false;
+  applyAudioVolume(gameState === 'playing');
+});
+ui.volumeMute.addEventListener('click', toggleMute);
+addEventListener('pointerdown', event => {
+  if (!ui.soundControl.contains(event.target)) {
+    ui.volumePopover.classList.add('hidden');
+    ui.soundButton.setAttribute('aria-expanded', 'false');
+  }
+});
 document.querySelector('#journal-open').addEventListener('click', openJournal);
 document.querySelector('#journal-close').addEventListener('click', closeJournal);
 ui.journalScreen.addEventListener('click', event => {
@@ -1983,7 +2034,10 @@ document.querySelector('.brand').addEventListener('click', event => {
 addEventListener('keydown', event => {
   if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(event.code)) event.preventDefault();
   if (event.code === 'Escape') {
-    if (!ui.shopScreen.classList.contains('hidden')) closeShop();
+    if (!ui.volumePopover.classList.contains('hidden')) {
+      ui.volumePopover.classList.add('hidden');
+      ui.soundButton.setAttribute('aria-expanded', 'false');
+    } else if (!ui.shopScreen.classList.contains('hidden')) closeShop();
     else if (!ui.journalScreen.classList.contains('hidden')) closeJournal();
     else if (!ui.howToScreen.classList.contains('hidden')) closeHowTo();
     else if (gameState === 'playing' || gameState === 'paused') togglePause();
@@ -1996,7 +2050,7 @@ addEventListener('keyup', event => keys.delete(event.code));
 addEventListener('blur', () => keys.clear());
 const gameSurface = document.querySelector('#game');
 gameSurface.addEventListener('pointerdown', event => {
-  if (event.button !== 0 || event.target.closest('button, a, .paper-card, .journal-book, .toast')) return;
+  if (event.button !== 0 || event.target.closest('button, a, .paper-card, .journal-book, .toast, .volume-popover')) return;
   pointerDrag = { id: event.pointerId, x: event.clientX, y: event.clientY };
   gameSurface.setPointerCapture(event.pointerId);
   gameSurface.classList.add('dragging');

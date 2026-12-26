@@ -26,7 +26,16 @@
         <div class="top-actions">
           <button class="icon-button" id="pause-toggle" type="button" disabled aria-label="Pause game" aria-pressed="false" title="Pause game"><span aria-hidden="true">Ⅱ</span></button>
           <button class="icon-button" id="howto-open" type="button" aria-label="How to play" title="How to play"><span aria-hidden="true">?</span></button>
-          <button class="icon-button sound-button" id="sound-toggle" type="button" aria-label="Mute music and sound effects" aria-pressed="false" title="Mute music and sound effects"><span id="sound-icon" aria-hidden="true">♫</span></button>
+          <div class="sound-control" id="sound-control">
+            <button class="icon-button sound-button" id="sound-toggle" type="button" aria-label="Volume controls" aria-haspopup="true" aria-expanded="false" aria-controls="volume-popover" title="Volume controls"><span id="sound-icon" aria-hidden="true">♫</span></button>
+            <div class="volume-popover hidden" id="volume-popover" role="group" aria-label="Volume controls">
+              <label class="volume-label" for="sound-volume">Volume <output id="volume-value" for="sound-volume">55%</output></label>
+              <div class="volume-control-row">
+                <input id="sound-volume" type="range" min="0" max="100" value="55" aria-label="Volume">
+                <button class="volume-mute" id="volume-mute" type="button" aria-pressed="false">Mute</button>
+              </div>
+            </div>
+          </div>
           <button class="icon-button" id="shop-open" type="button" aria-label="Open accessory shop" title="Accessory shop"><span aria-hidden="true">🛍️</span></button>
           <button class="journal-button" id="journal-open" type="button" aria-label="Open collection journal" title="Open collection journal">
             <span aria-hidden="true">▤</span>
